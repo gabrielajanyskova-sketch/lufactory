@@ -1,11 +1,19 @@
 name = "lufactory-api"
 main = "src/index.js"
-compatibility_date = "2024-01-01"
+compatibility_date = "2025-09-01"
+# Proměnné nastavené v dashboardu (mimo [vars] níže) se při nasazení nemažou.
+keep_vars = true
+
+# Workers Logs — chyby a console.error z workeru jsou dohledatelné v
+# dashboardu (Workers & Pages → lufactory-api → Logs).
+[observability]
+enabled = true
 
 [[d1_databases]]
 binding = "DB"
 database_name = "lufactory-orders"
 database_id = "7226b02b-801c-471b-a73c-a3be684c4daa"
+migrations_dir = "migrations"
 
 [[kv_namespaces]]
 binding = "IMAGES"
