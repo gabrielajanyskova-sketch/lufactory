@@ -1,0 +1,50 @@
+# Nasazení workeru (lufactory-api) po pushi do main: testy → migrace D1 →
+# wrangler deploy. Web nasazuje Cloudflare Pages samo.
+# Potřebuje v GitHubu (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN  — token s oprávněními Workers Scripts: Edit,
+#                           D1: Edit, Workers R2 Storage: Edit (viz README)
+#   CLOUDFLARE_ACCOUNT_ID — 452377670fd13e08b76846017d811e7e
+# Dokud tokeny nejsou nastavené, krok nasazení se jen přeskočí.
+name: Nasazení workeru
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - 'src/js/config.js'
+      - 'src/data/site.json'
+      - 'package-lock.json'
+      - '.github/workflows/deploy-worker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Chybí CLOUDFLARE_API_TOKEN — nasazení se přeskakuje
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::warning::Worker se nenasadil, v GitHubu chybí secret CLOUDFLARE_API_TOKEN (viz README)."
+      - name: Bucket pro zálohy (založí se jen poprvé)
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx wrangler r2 bucket info lufactory-backups || npx wrangler r2 bucket create lufactory-backups
+      - name: Migrace databáze a nasazení
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npm run worker:deploy

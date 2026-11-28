@@ -1,15 +1,19 @@
+import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import worker from '../src/index.js';
 
 export const ORIGIN = 'https://www.lufactory.cz';
 
-export function call(pathname, { method = 'GET', body, token, headers = {}, raw } = {}) {
+export async function call(pathname, { method = 'GET', body, token, headers = {}, raw } = {}) {
   const init = { method, headers: { Origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.7', ...headers } };
   if (token) init.headers.Authorization = 'Bearer ' + token;
   if (raw !== undefined) init.body = raw;
   else if (body !== undefined) init.body = JSON.stringify(body);
   if (init.body) init.headers['Content-Type'] = 'application/json';
-  return worker.fetch(new Request('https://api.test' + pathname, init), env);
+  const ctx = createExecutionContext();
+  const res = await worker.fetch(new Request('https://api.test' + pathname, init), env, ctx);
+  await waitOnExecutionContext(ctx);
+  return res;
 }
 
 export async function seedProducts(rows = [

@@ -15,6 +15,15 @@ database_name = "lufactory-orders"
 database_id = "7226b02b-801c-471b-a73c-a3be684c4daa"
 migrations_dir = "migrations"
 
+# Týdenní záloha databáze (worker/src/lib/backup.js). Bucket se založí
+# jednou: npx wrangler r2 bucket create lufactory-backups
+[[r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "lufactory-backups"
+
+[triggers]
+crons = ["17 3 * * 1"]  # pondělí 3:17 UTC
+
 [[kv_namespaces]]
 binding = "IMAGES"
 id = "d0c4fc97b7544280b8d090bbd9dbc06f"

@@ -1,4 +1,6 @@
 import { handleAdminLogin, handleAdminLogout, handleAdminVerifyCode, isAdmin } from './lib/admin-auth.js';
+import { reportError } from './lib/alerts.js';
+import { runScheduledBackup } from './lib/backup.js';
 import { createDiscountCode, deleteDiscountCode, getDiscount, listDiscountCodes, updateDiscountCode } from './lib/discounts.js';
 import { submitContact, submitStockNotify, submitWithdrawal } from './lib/forms.js';
 import { isRateLimited } from './lib/guard.js';
@@ -11,7 +13,11 @@ import { deleteReview, getLatestReviews, getProductReviews, getReviewInvite, lis
 import { getShippingSettingsRoute, updateShippingSettings } from './lib/shipping.js';
 
 export default {
-  async fetch(request, env) {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runScheduledBackup(env));
+  },
+
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const cors = corsHeaders(request);
 
@@ -168,8 +174,8 @@ export default {
       return json({ error: 'not_found' }, 404, cors);
     } catch (err) {
       if (err instanceof BadRequestError) return json({ error: err.message }, 400, cors);
-      // Detail chyby jen do logu workeru, ne veřejně do odpovědi.
-      console.error('unhandled', url.pathname, err);
+      // Detail chyby jen do logu a e-mailu obchodu, ne veřejně do odpovědi.
+      ctx.waitUntil(reportError(env, `Chyba ${request.method} ${url.pathname}`, err));
       return json({ error: 'server_error' }, 500, cors);
     }
   }

@@ -4,6 +4,7 @@ import { clip, isBot, isValidEmail } from './guard.js';
 import { json, readJson } from './http.js';
 import { totalsRowsHtml } from './order-emails.js';
 import { escapeHtml } from './util.js';
+import { reportError } from './alerts.js';
 
 // ---------- odstoupení od smlouvy ----------
 
@@ -34,7 +35,7 @@ export async function submitWithdrawal(request, env, cors) {
     try {
       await sendWithdrawalEmails(env, { name, email, address, orderNumber, receivedDate, goods });
     } catch (err) {
-      console.error('withdrawal email failed', err);
+      await reportError(env, 'E-mail k odstoupení od smlouvy se nepodařilo odeslat', err);
     }
   }
 
@@ -107,7 +108,7 @@ export async function submitContact(request, env, cors) {
   } catch (err) {
     // Nic neukládáme do databáze — ať zákazník dostane šanci to poslat
     // jinak (mailto), místo aby se dotaz beze stopy ztratil.
-    console.error('contact email failed', err);
+    await reportError(env, 'Zprávu z kontaktního formuláře se nepodařilo odeslat', err);
     return json({ error: 'send_failed' }, 502, cors);
   }
 

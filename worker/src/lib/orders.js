@@ -6,6 +6,7 @@ import { sendInvoiceEmail } from './invoice.js';
 import { LOW_STOCK_THRESHOLD, sendLowStockAlert, sendOrderEmails, sendReviewRequestEmail, sendStatusChangeEmail } from './order-emails.js';
 import { pplApiEnabled, tryCreatePplShipment } from './ppl.js';
 import { getShippingSettings } from './shipping.js';
+import { reportError } from './alerts.js';
 
 // ---------- orders ----------
 
@@ -180,7 +181,7 @@ export async function createOrder(request, env, cors) {
     try {
       await sendOrderEmails(env, { orderNumber, variableSymbol, body, items, subtotal, discount, shipping, total });
     } catch (err) {
-      console.error('sendOrderEmails failed', err);
+      await reportError(env, 'Potvrzení objednávky ' + orderNumber + ' se nepodařilo odeslat', err);
     }
 
     const lowStockItems = items.filter((item) => item.remainingStock <= LOW_STOCK_THRESHOLD);
@@ -311,7 +312,7 @@ export async function updateOrderStatus(request, env, cors, orderId) {
         }
       }
     } catch (err) {
-      console.error('order status email failed', err);
+      await reportError(env, 'E-mail o změně stavu objednávky se nepodařilo odeslat', err);
     }
   }
 

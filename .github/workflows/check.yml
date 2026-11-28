@@ -1,4 +1,4 @@
-name: Build a kontrola webu
+name: Build a kontrola
 
 on:
   push:
@@ -17,7 +17,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm run build
       - run: npm run check
-      - name: Kontrola syntaxe workeru
-        run: node --check worker/src/index.js
+      - name: Testy workeru
+        run: npm test
+      - name: Sestavení workeru (bez nasazení)
+        run: npx wrangler deploy --dry-run --config worker/wrangler.toml --outdir /tmp/worker-dry-run

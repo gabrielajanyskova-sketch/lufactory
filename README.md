@@ -11,6 +11,8 @@ npm ci            # jednou po naklonování
 npm run build     # sestaví web ze src/ do dist/
 npm run check     # zkontroluje dist/ (meta údaje, odkazy, JSON-LD, HTML, …)
 npm run serve     # náhled dist/ na http://localhost:8080 (chová se jako Pages)
+npm run lint      # ESLint (web, worker, skripty)
+npm test          # testy workeru (objednávky, ceny, sklad, admin, …)
 ```
 
 `dist/` je generovaný výstup — needituje se a není v gitu.
@@ -34,8 +36,13 @@ scripts/
   schema.mjs          strukturovaná data (OnlineStore, Product, FAQPage, BreadcrumbList, …)
   check.mjs           kontrola výstupu
   serve.mjs           lokální náhled
-worker/               Cloudflare Worker + D1 + KV — objednávky, sklad, admin API
-.github/workflows/    automatický build + kontrola při každém pushi
+worker/
+  src/index.js        rozcestník API; logika v src/lib/ (objednávky, e-maily, admin, …)
+  migrations/         struktura databáze D1 (SQL, aplikuje se při nasazení)
+  test/               testy (Vitest v runtime Workers)
+  wrangler.toml       bindings, proměnné, týdenní záloha (cron)
+.github/workflows/    build + lint + kontrola + testy u každého pushe; nasazení workeru
+.github/dependabot.yml  měsíční aktualizace závislostí
 ```
 
 ### Jak to skládá build
@@ -59,25 +66,28 @@ přepíše na verze s hashem v názvu (dlouhá cache v prohlížeči).
 - **Hlavička, patička, menu, košík** — `src/partials/`, změna platí pro všechny stránky.
 - **Produkt (text, fotky, cena na stránce)** — `src/data/products.json`; stránka
   `produkty/<id>`, karty i sitemapa se vygenerují samy. Nový statický produkt
-  přidej i do `STATIC_PRODUCT_IDS` v `src/js/config.js` a ve workeru (kontrola to hlídá).
+  přidej i do `STATIC_PRODUCT_IDS` v `src/js/config.js` (kontrola to hlídá; worker
+  ho bere odtud).
 - **Nová stránka** — nový soubor v `src/pages/` (vzor: `obchodni-podminky.html`);
   indexovatelné stránky doplň do `sitemap()` v `scripts/build.mjs`.
 - **Styly** — `src/css/style.css`.
-- **Cena dopravy** — `src/js/config.js` **i** `SHIPPING` ve `worker/src/index.js`.
+- **Cena dopravy** — `SHIPPING` v `src/js/config.js` (worker ho bere odtud,
+  změna se projeví po nasazení workeru).
 - **Sklad, ceny, slevy, objednávky, recenze, nové produkty** — přes `/admin`
   (zaheslované), viz `worker/README.md`. Produkty přidané v adminu dostanou
   stránku `produkty/produkt?id=...` bez úpravy kódu.
 
-Před commitem: `npm run build && npm run check`. Totéž běží automaticky na
-GitHubu (Actions) u každého pushe.
+Před commitem: `npm run lint && npm run build && npm run check && npm test`.
+Totéž běží automaticky na GitHubu (Actions) u každého pushe.
 
 ## Nasazení
 
 - **Web (Cloudflare Pages)** — připojené na tento repozitář, nasazuje se při
   pushi do `main`. Nastavení projektu (Workers & Pages → lufactory → Settings →
   Builds): **Build command `npm run build`, Build output directory `dist`**.
-- **Worker** — nasazuje se ručně vložením `worker/src/index.js` v dashboardu,
-  viz `worker/README.md`.
+- **Worker** — nasazuje GitHub Actions po pushi do `main` (testy → migrace
+  databáze → `wrangler deploy`); jednorázové nastavení tokenu viz
+  `worker/README.md`.
 
 ### Hlavičky a CSP (`src/public/_headers`)
 
@@ -110,4 +120,3 @@ web nepoužívá cookies ani analytiku — cookie lišta proto není potřeba.
 
 - Platební brána (Comgate/GoPay) — zatím převod s QR kódem / hotově
 - Sledování objednávky pro zákazníka
-- Automatická záloha databáze objednávek
