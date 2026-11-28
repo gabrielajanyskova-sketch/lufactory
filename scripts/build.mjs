@@ -195,13 +195,14 @@ async function bundle(entryPoints, outdir, extra = {}) {
   });
   for (const [file, info] of Object.entries(result.metafile.outputs)) {
     if (!info.entryPoint) continue;
-    const name = path.basename(info.entryPoint).replace('index.js', 'admin.js');
+    const name = path.basename(info.entryPoint).replace('index.js', 'admin.js').replace(/\.cjs$/, '.js');
     assetMap[`/${outdir}/${name}`] = '/' + path.relative(DIST, path.join(ROOT, file));
   }
 }
 await bundle({ site: 'src/js/site.js', admin: 'src/js/admin/index.js' }, 'assets/js', { format: 'iife' });
-// Knihovna třetí strany s globální funkcí qrcode() — jen minifikace.
-await bundle(['src/js/vendor/qrcode.js'], 'assets/js', { bundle: false });
+// Knihovna třetí strany s globální funkcí qrcode() — jen minifikace. Je .cjs,
+// aby ji worker (QR platba v e-mailu) mohl importovat jako CommonJS.
+await bundle(['src/js/vendor/qrcode.cjs'], 'assets/js', { bundle: false });
 await bundle(['src/css/admin.css'], 'assets/css');
 
 function withHashedAssets(html) {

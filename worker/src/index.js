@@ -8,6 +8,7 @@ import { BadRequestError, corsHeaders, json, tooManyRequests } from './lib/http.
 import { googleFeed, heurekaFeed } from './lib/feeds.js';
 import { getOrderInvoice } from './lib/invoice.js';
 import { createOrder, deleteOrder, exportOrdersCsv, listOrders, updateOrderStatus } from './lib/orders.js';
+import { paymentQrRoute } from './lib/payment-qr.js';
 import { createPplShipmentRoute, getPplLabel } from './lib/ppl.js';
 import { createProduct, deleteProduct, getProducts, serveImage, updateProduct, uploadProductImage } from './lib/products.js';
 import { deleteReview, getLatestReviews, getProductReviews, getReviewInvite, listAdminReviews, submitReviews, updateReviewStatus } from './lib/reviews.js';
@@ -35,6 +36,9 @@ export default {
       }
       if (url.pathname === '/api/feeds/heureka.xml' && request.method === 'GET') {
         return await heurekaFeed(env);
+      }
+      if (url.pathname === '/api/payment-qr.png' && request.method === 'GET') {
+        return await paymentQrRoute(url, cors);
       }
       if (url.pathname === '/api/products' && request.method === 'GET') {
         return await getProducts(env, cors);

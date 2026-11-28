@@ -27,6 +27,13 @@ export const PACKETA_API_KEY = 'd82f0286ea33546e';
 // z 211573669/0300. Když se změní číslo účtu, přepočti IBAN znovu.
 export const BANK_IBAN = 'CZ6503000000000211573669';
 
+// Text QR platby ve formátu SPD (Short Payment Descriptor) — český standard,
+// který čtou všechny tuzemské bankovní aplikace. Používá ho košík i worker
+// (obrázek v potvrzovacím e-mailu).
+export function paymentSpd(amount, variableSymbol) {
+  return 'SPD*1.0*ACC:' + BANK_IBAN + '*AM:' + Number(amount).toFixed(2) + '*CC:CZK*X-VS:' + variableSymbol + '*MSG:Lufactory';
+}
+
 // Šest původních produktů má vlastní stránku generovanou ze
 // src/data/products.json, zbytek žije jen v databázi a používá generickou
 // šablonu — viz worker/README.md.

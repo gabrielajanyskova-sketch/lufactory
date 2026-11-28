@@ -20,7 +20,9 @@ tichého ztracení dotazu.
 oblastí: `orders.js`, `order-emails.js`, `invoice.js`, `ppl.js`,
 `products.js`, `reviews.js`, `forms.js` (kontakt, odstoupení, naskladnění),
 `admin-auth.js`, `discounts.js`, `shipping.js`, `backup.js`, `alerts.js`,
-`guard.js` (limity a kontroly formulářů), `http.js`, `email.js`, `util.js`.
+`guard.js` (limity a kontroly formulářů), `http.js`, `email.js`, `util.js`,
+`payment-qr.js` (QR platba jako PNG pro potvrzovací e-mail — generuje ji
+worker sám, nic se neposílá cizí službě), `feeds.js` (feedy pro srovnávače).
 
 `src/lib/config.js` bere ceny dopravy, IBAN, ID produktů, adresu workeru a
 údaje o prodávajícím přímo z `src/js/config.js` a `src/data/site.json` webu —

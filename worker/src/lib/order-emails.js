@@ -1,15 +1,8 @@
-import { BANK_ACCOUNT, BANK_IBAN, ORDER_STATUS_LABELS, SITE_URL } from './config.js';
+import { BANK_ACCOUNT, ORDER_STATUS_LABELS, SITE_URL, WORKER_BASE } from './config.js';
+import { paymentQrImageUrl } from './payment-qr.js';
 import { emailLayout, sendResendEmail } from './email.js';
 import { htmlToPdf } from './invoice.js';
 import { bytesToBase64, escapeHtml, toBase64Utf8 } from './util.js';
-
-// Stejný SPD (Short Payment Descriptor) formát jako buildPaymentQrSvg v
-// src/js/cart/checkout.js, jen vykreslený přes veřejné qrserver.com API místo
-// místní JS knihovny — e-mail neumí spustit JavaScript, potřebuje hotový obrázek.
-function paymentQrImageUrl(amount, variableSymbol) {
-  const spd = 'SPD*1.0*ACC:' + BANK_IBAN + '*AM:' + amount.toFixed(2) + '*CC:CZK*X-VS:' + variableSymbol + '*MSG:Lufactory';
-  return 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(spd);
-}
 
 function itemRowsHtml(items) {
   return items.map((i) => `<tr>
@@ -82,7 +75,7 @@ export async function sendOrderEmails(env, { orderNumber, variableSymbol, body, 
         ['Částka', `${total} Kč`]
       ])}
     </table>
-    <img src="${paymentQrImageUrl(total, variableSymbol)}" width="180" height="180" alt="QR platba" style="display:block;margin:16px auto 0;">
+    <img src="${paymentQrImageUrl(WORKER_BASE, total, variableSymbol)}" width="180" height="180" alt="QR platba" style="display:block;margin:16px auto 0;">
     <p style="margin:6px 0 0;font-size:13px;color:#786b58;text-align:center;">Naskenujte v bankovní appce — účet, částka i variabilní symbol se vyplní sami.</p>`;
 
   const terms = await termsAttachment(env);
