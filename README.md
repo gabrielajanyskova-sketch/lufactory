@@ -104,6 +104,28 @@ Při přidání nové externí služby (analytika, video, …) je potřeba ji v 
 má datum `Expires` — jednou ročně ho prodluž. `npm run check` začne hlásit
 chybu 30 dní před vypršením.
 
+## Vyhledávače a srovnávače
+
+- **Sitemapa** `/sitemap.xml` (s datem poslední změny z gitu) a `robots.txt`
+  generuje build.
+- **Produktové feedy** generuje worker z aktuálních cen a skladu:
+  - Google Merchant Center: `https://lufactory-api.gabriela-janyskova.workers.dev/api/feeds/google.xml`
+  - Heureka a Zboží.cz: `https://lufactory-api.gabriela-janyskova.workers.dev/api/feeds/heureka.xml`
+    (jen produkty skladem)
+
+  Dopravu a kategorie nastav přímo v administraci srovnávače.
+- **Jednorázově mimo kód** (bez toho se nový web do vyhledávání dostává
+  jen pomalu):
+  1. [Google Search Console](https://search.google.com/search-console) →
+     přidat doménu `lufactory.cz` (ověření TXT záznamem v Cloudflare DNS) →
+     Sitemapy → odeslat `https://www.lufactory.cz/sitemap.xml` → u hlavní
+     stránky a produktů „Kontrola URL“ → „Požádat o indexování“.
+  2. [Seznam Webmaster](https://webmaster.seznam.cz) → přidat
+     `https://www.lufactory.cz` → ověřit → odeslat sitemapu.
+  3. [Firmy.cz](https://www.firmy.cz) a [Google Firemní profil](https://business.google.com)
+     s odkazem na web; odkaz na web i v profilu na Instagramu.
+  4. Volitelně Google Merchant Center, Zboží.cz a Heureka s feedy výše.
+
 ## Košík a objednávka
 
 Košík je v `localStorage`; zboží není rezervované, množství se vždy porovnává

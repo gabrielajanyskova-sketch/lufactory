@@ -1,6 +1,7 @@
 // Sestaví web ze src/ do dist/: vloží sdílené bloky (partials), vygeneruje
 // stránky produktů a karty z src/data/products.json, sitemapu a zkopíruje
 // statické soubory. Spuštění: npm run build
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -109,11 +110,31 @@ function renderProductPage(p) {
   return render(html);
 }
 
-// Indexovatelné stránky v pořadí, v jakém mají být v sitemapě.
+// Datum posledního commitu, který změnil dané zdrojové soubory (pro
+// <lastmod> v sitemapě). Bez gitu (nebo mimo repozitář) se lastmod vynechá.
+function lastCommitDate(files) {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%cs', '--', ...files], { cwd: ROOT, encoding: 'utf8' }).trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+// Indexovatelné stránky v pořadí, v jakém mají být v sitemapě, se soubory,
+// ze kterých vznikají.
 function sitemap() {
-  const urls = ['/', '/produkty', ...products.map(productUrl), '/obchodni-podminky', '/ochrana-osobnich-udaju'];
+  const pages = [
+    ['/', ['src/pages/index.html', 'src/data/products.json']],
+    ['/produkty', ['src/pages/produkty.html', 'src/data/products.json']],
+    ...products.map((p) => [productUrl(p), ['src/templates/product.html', 'src/data/products.json']]),
+    ['/obchodni-podminky', ['src/pages/obchodni-podminky.html']],
+    ['/ochrana-osobnich-udaju', ['src/pages/ochrana-osobnich-udaju.html']]
+  ];
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + urls.map((u) => `  <url>\n    <loc>${SITE_URL}${u}</loc>\n  </url>\n`).join('')
+    + pages.map(([u, files]) => {
+      const lastmod = lastCommitDate(files);
+      return `  <url>\n    <loc>${SITE_URL}${u}</loc>\n${lastmod ? `    <lastmod>${lastmod}</lastmod>\n` : ''}  </url>\n`;
+    }).join('')
     + '</urlset>\n';
 }
 

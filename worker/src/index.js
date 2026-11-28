@@ -5,6 +5,7 @@ import { createDiscountCode, deleteDiscountCode, getDiscount, listDiscountCodes,
 import { submitContact, submitStockNotify, submitWithdrawal } from './lib/forms.js';
 import { isRateLimited } from './lib/guard.js';
 import { BadRequestError, corsHeaders, json, tooManyRequests } from './lib/http.js';
+import { googleFeed, heurekaFeed } from './lib/feeds.js';
 import { getOrderInvoice } from './lib/invoice.js';
 import { createOrder, deleteOrder, exportOrdersCsv, listOrders, updateOrderStatus } from './lib/orders.js';
 import { createPplShipmentRoute, getPplLabel } from './lib/ppl.js';
@@ -28,6 +29,12 @@ export default {
     try {
       if (url.pathname === '/api/health' && request.method === 'GET') {
         return json({ ok: true }, 200, cors);
+      }
+      if (url.pathname === '/api/feeds/google.xml' && request.method === 'GET') {
+        return await googleFeed(env);
+      }
+      if (url.pathname === '/api/feeds/heureka.xml' && request.method === 'GET') {
+        return await heurekaFeed(env);
       }
       if (url.pathname === '/api/products' && request.method === 'GET') {
         return await getProducts(env, cors);

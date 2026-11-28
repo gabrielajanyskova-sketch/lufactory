@@ -438,9 +438,13 @@ body.cart-open { overflow: hidden; }
 .hero .container { position: relative; z-index: 1; }
 .hero-text {
   max-width: 620px;
+  text-align: center;
 }
 .hero-badge {
-  display: inline-block;
+  display: block;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
   background: rgba(250, 246, 239, 0.9);
   color: var(--brown-dark);
   padding: 10px 22px;
