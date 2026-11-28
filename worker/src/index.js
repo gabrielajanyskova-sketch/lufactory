@@ -628,6 +628,31 @@ async function sendLowStockAlert(env, lowStockItems) {
   });
 }
 
+// Obchodní podmínky jako příloha potvrzení objednávky (§ 1824 OZ). Stránku
+// /dokumenty/obchodni-podminky generuje build webu; PDF přes Browser
+// Rendering, když je nastavený CF_API_TOKEN, jinak HTML. Když se stažení
+// nepovede, e-mail odejde bez přílohy (odkaz na podmínky v něm je vždycky).
+const TERMS_DOCUMENT_URL = SITE_URL + '/dokumenty/obchodni-podminky';
+
+async function termsAttachment(env) {
+  try {
+    const res = await fetch(TERMS_DOCUMENT_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const html = await res.text();
+    if (env.CF_API_TOKEN) {
+      try {
+        return { filename: 'obchodni-podminky-lufactory.pdf', content: bytesToBase64(await htmlToPdf(env, html)) };
+      } catch (err) {
+        console.error('terms PDF failed, attaching HTML', err);
+      }
+    }
+    return { filename: 'obchodni-podminky-lufactory.html', content: toBase64Utf8(html) };
+  } catch (err) {
+    console.error('terms attachment failed', err);
+    return null;
+  }
+}
+
 async function sendOrderEmails(env, { orderNumber, variableSymbol, body, items, subtotal, discount, shipping, total }) {
   const totalsRows = [['Mezisoučet', `${subtotal} Kč`]];
   if (discount > 0) totalsRows.push([`Sleva (${(body.discountCode || '').toUpperCase()})`, `−${discount} Kč`]);
@@ -648,6 +673,7 @@ async function sendOrderEmails(env, { orderNumber, variableSymbol, body, items, 
     <img src="${paymentQrImageUrl(total, variableSymbol)}" width="180" height="180" alt="QR platba" style="display:block;margin:16px auto 0;">
     <p style="margin:6px 0 0;font-size:13px;color:#786b58;text-align:center;">Naskenujte v bankovní appce — účet, částka i variabilní symbol se vyplní sami.</p>`;
 
+  const terms = await termsAttachment(env);
   const customerHtml = emailLayout(`
     <p style="margin:0 0 16px;font-size:17px;color:#2e2419;">Děkujeme za objednávku č. <strong>${escapeHtml(orderNumber)}</strong>!</p>
     <table role="presentation" width="100%" style="border-collapse:collapse;font-size:14px;">${itemRowsHtml(items)}</table>
@@ -657,12 +683,14 @@ async function sendOrderEmails(env, { orderNumber, variableSymbol, body, items, 
     </table>
     ${paymentHtml}
     <p style="margin:8px 0 0;">Brzy se vám ozveme s dalšími informacemi.</p>
+    <p style="margin:16px 0 0;font-size:13px;color:#786b58;">Objednávka se řídí <a href="${SITE_URL}/obchodni-podminky" style="color:#81665b;">obchodními podmínkami</a> účinnými ke dni objednávky${terms ? ' — posíláme je v příloze' : ''}.</p>
   `);
 
   await sendResendEmail(env, {
     to: body.customer.email,
     subject: `Potvrzení objednávky ${orderNumber} – lufactory.cz`,
-    html: customerHtml
+    html: customerHtml,
+    attachments: terms ? [terms] : null
   });
 
   const shopHtml = emailLayout(`

@@ -117,6 +117,36 @@ function sitemap() {
     + '</urlset>\n';
 }
 
+// Samostatná verze obchodních podmínek bez menu, skriptů a formuláře —
+// worker ji přikládá k potvrzení objednávky (§ 1824 OZ: smlouva včetně
+// podmínek v textové podobě). Obsah je mezi značkami <!-- dokument:… -->.
+function termsDocument(pageHtml) {
+  const body = (pageHtml.match(/<!-- dokument:zacatek -->\n([\s\S]*?)\n *<!-- dokument:konec -->/) || [])[1];
+  if (!body) throw new Error('obchodni-podminky.html: chybí značky dokument:zacatek / dokument:konec');
+  const content = body
+    .replace(/ *<!-- dokument:vynechat -->[\s\S]*?<!-- dokument:vynechat-konec -->\n/g, '')
+    .replace(/href="\//g, `href="${SITE_URL}/`);
+  return `<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Obchodní podmínky lufactory.cz</title>
+<style>
+body { max-width: 760px; margin: 32px auto; padding: 0 16px; font: 15px/1.6 Georgia, 'Times New Roman', serif; color: #2e2419; }
+h1 { font-size: 26px; } h2 { font-size: 18px; margin-top: 28px; } a { color: #81665b; }
+</style>
+</head>
+<body>
+<h1>Obchodní podmínky</h1>
+${content}
+<p>Formulář pro odstoupení od smlouvy najdete na <a href="${SITE_URL}/obchodni-podminky#odstoupeni-od-smlouvy">${SITE_URL.replace('https://', '')}/obchodni-podminky</a>.</p>
+</body>
+</html>
+`;
+}
+
 function write(rel, content) {
   const target = path.join(DIST, rel);
   fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -168,5 +198,6 @@ for (const p of products) {
   write(`produkty/${p.id}.html`, withHashedAssets(renderProductPage(p)));
 }
 write('sitemap.xml', sitemap());
+write('dokumenty/obchodni-podminky.html', termsDocument(read('pages/obchodni-podminky.html')));
 
 console.log(`dist/ sestaveno: ${walk(DIST).length} souborů`);

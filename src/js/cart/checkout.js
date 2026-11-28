@@ -377,7 +377,7 @@ function wireSubmit() {
       })
       .then(() => {
         submitOrderBtn.disabled = false;
-        submitOrderBtn.textContent = 'Odeslat objednávku';
+        submitOrderBtn.textContent = 'Objednávka zavazující k platbě';
       });
   });
 }

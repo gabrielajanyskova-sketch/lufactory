@@ -30,6 +30,10 @@
 /assets/img/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 
+# Obchodní podmínky jako příloha e-mailu — do vyhledávačů jen hlavní stránka.
+/dokumenty/*
+  X-Robots-Tag: noindex
+
 # Adresa lufactory.pages.dev je kopie webu — do vyhledávačů jen www.lufactory.cz.
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
