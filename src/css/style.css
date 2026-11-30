@@ -428,6 +428,9 @@ body.cart-open { overflow: hidden; }
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* Fotka je čtvercová a v širokém pruhu se ořízne — výřez posunutý výš,
+     aby byla vidět celá lufa, ne jen dlaně. */
+  object-position: center 38%;
 }
 .hero::after {
   content: '';
