@@ -11,6 +11,8 @@ npm ci            # jednou po naklonování
 npm run build     # sestaví web ze src/ do dist/
 npm run check     # zkontroluje dist/ (meta údaje, odkazy, JSON-LD, HTML, …)
 npm run serve     # náhled dist/ na http://localhost:8080 (chová se jako Pages)
+npm run lint      # ESLint (web, worker, skripty)
+npm test          # testy workeru (objednávky, ceny, sklad, admin, …)
 ```
 
 `dist/` je generovaný výstup — needituje se a není v gitu.
@@ -34,8 +36,13 @@ scripts/
   schema.mjs          strukturovaná data (OnlineStore, Product, FAQPage, BreadcrumbList, …)
   check.mjs           kontrola výstupu
   serve.mjs           lokální náhled
-worker/               Cloudflare Worker + D1 + KV — objednávky, sklad, admin API
-.github/workflows/    automatický build + kontrola při každém pushi
+worker/
+  src/index.js        rozcestník API; logika v src/lib/ (objednávky, e-maily, admin, …)
+  migrations/         struktura databáze D1 (SQL, aplikuje se při nasazení)
+  test/               testy (Vitest v runtime Workers)
+  wrangler.toml       bindings, proměnné, týdenní záloha (cron)
+.github/workflows/    build + lint + kontrola + testy u každého pushe; nasazení workeru
+.github/dependabot.yml  měsíční aktualizace závislostí
 ```
 
 ### Jak to skládá build
@@ -47,6 +54,7 @@ Ve stránkách jsou direktivy na samostatném řádku:
 | `<!-- @include header -->` | vloží `src/partials/header.html` (`header home` = varianta pro hlavní stránku) |
 | `<!-- @inline-css style.css -->` | vloží `src/css/style.css` jako `<style>` |
 | `<!-- @card peeling featured -->` | karta produktu z `products.json` (`featured` = zvýrazněná) |
+| `<!-- @manufacturer -->` | údaje o výrobci ze `site.json` (stránka produktu, povinné podle GPSR) |
 | `<!-- @schema organization -->` | JSON-LD (`organization`, `faq`, `product-list`, `product ID`, `breadcrumbs ID`) |
 
 FAQ schema se skládá z viditelných otázek (`.faq-item`) na stránce, takže se
@@ -59,25 +67,28 @@ přepíše na verze s hashem v názvu (dlouhá cache v prohlížeči).
 - **Hlavička, patička, menu, košík** — `src/partials/`, změna platí pro všechny stránky.
 - **Produkt (text, fotky, cena na stránce)** — `src/data/products.json`; stránka
   `produkty/<id>`, karty i sitemapa se vygenerují samy. Nový statický produkt
-  přidej i do `STATIC_PRODUCT_IDS` v `src/js/config.js` a ve workeru (kontrola to hlídá).
+  přidej i do `STATIC_PRODUCT_IDS` v `src/js/config.js` (kontrola to hlídá; worker
+  ho bere odtud).
 - **Nová stránka** — nový soubor v `src/pages/` (vzor: `obchodni-podminky.html`);
   indexovatelné stránky doplň do `sitemap()` v `scripts/build.mjs`.
 - **Styly** — `src/css/style.css`.
-- **Cena dopravy** — `src/js/config.js` **i** `SHIPPING` ve `worker/src/index.js`.
+- **Cena dopravy** — `SHIPPING` v `src/js/config.js` (worker ho bere odtud,
+  změna se projeví po nasazení workeru).
 - **Sklad, ceny, slevy, objednávky, recenze, nové produkty** — přes `/admin`
   (zaheslované), viz `worker/README.md`. Produkty přidané v adminu dostanou
   stránku `produkty/produkt?id=...` bez úpravy kódu.
 
-Před commitem: `npm run build && npm run check`. Totéž běží automaticky na
-GitHubu (Actions) u každého pushe.
+Před commitem: `npm run lint && npm run build && npm run check && npm test`.
+Totéž běží automaticky na GitHubu (Actions) u každého pushe.
 
 ## Nasazení
 
 - **Web (Cloudflare Pages)** — připojené na tento repozitář, nasazuje se při
   pushi do `main`. Nastavení projektu (Workers & Pages → lufactory → Settings →
   Builds): **Build command `npm run build`, Build output directory `dist`**.
-- **Worker** — nasazuje se ručně vložením `worker/src/index.js` v dashboardu,
-  viz `worker/README.md`.
+- **Worker** — nasazuje GitHub Actions po pushi do `main` (testy → migrace
+  databáze → `wrangler deploy`); jednorázové nastavení tokenu viz
+  `worker/README.md`.
 
 ### Hlavičky a CSP (`src/public/_headers`)
 
@@ -93,6 +104,28 @@ Při přidání nové externí služby (analytika, video, …) je potřeba ji v 
 `src/public/.well-known/security.txt` (kontakt pro hlášení bezpečnostních chyb)
 má datum `Expires` — jednou ročně ho prodluž. `npm run check` začne hlásit
 chybu 30 dní před vypršením.
+
+## Vyhledávače a srovnávače
+
+- **Sitemapa** `/sitemap.xml` (s datem poslední změny z gitu) a `robots.txt`
+  generuje build.
+- **Produktové feedy** generuje worker z aktuálních cen a skladu:
+  - Google Merchant Center: `https://lufactory-api.gabriela-janyskova.workers.dev/api/feeds/google.xml`
+  - Heureka a Zboží.cz: `https://lufactory-api.gabriela-janyskova.workers.dev/api/feeds/heureka.xml`
+    (jen produkty skladem)
+
+  Dopravu a kategorie nastav přímo v administraci srovnávače.
+- **Jednorázově mimo kód** (bez toho se nový web do vyhledávání dostává
+  jen pomalu):
+  1. [Google Search Console](https://search.google.com/search-console) →
+     přidat doménu `lufactory.cz` (ověření TXT záznamem v Cloudflare DNS) →
+     Sitemapy → odeslat `https://www.lufactory.cz/sitemap.xml` → u hlavní
+     stránky a produktů „Kontrola URL“ → „Požádat o indexování“.
+  2. [Seznam Webmaster](https://webmaster.seznam.cz) → přidat
+     `https://www.lufactory.cz` → ověřit → odeslat sitemapu.
+  3. [Firmy.cz](https://www.firmy.cz) a [Google Firemní profil](https://business.google.com)
+     s odkazem na web; odkaz na web i v profilu na Instagramu.
+  4. Volitelně Google Merchant Center, Zboží.cz a Heureka s feedy výše.
 
 ## Košík a objednávka
 
@@ -110,4 +143,3 @@ web nepoužívá cookies ani analytiku — cookie lišta proto není potřeba.
 
 - Platební brána (Comgate/GoPay) — zatím převod s QR kódem / hotově
 - Sledování objednávky pro zákazníka
-- Automatická záloha databáze objednávek

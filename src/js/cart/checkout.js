@@ -1,6 +1,6 @@
 // Stránka /kosik — doprava, platba, slevový kód, fakturační údaje,
 // výběr výdejního místa a odeslání objednávky přes worker (s mailto zálohou).
-import { API_BASE, SHIPPING, PICKUP_POINT_SHIPPING, PACKETA_API_KEY, BANK_IBAN } from '../config.js';
+import { API_BASE, SHIPPING, PICKUP_POINT_SHIPPING, PACKETA_API_KEY, paymentSpd } from '../config.js';
 import { formatPrice, honeypot } from '../util.js';
 import {
   getCart, cartSubtotal, discountAmount, discountEntry, getDiscountCode, setDiscountCode,
@@ -229,9 +229,8 @@ function submitOrderViaApi() {
 // účet i variabilní symbol, klient nic neopisuje ručně. Knihovna qrcode se
 // načítá jen na /kosik (assets/js/qrcode.js).
 function buildPaymentQrSvg(amount, variableSymbol) {
-  const spd = 'SPD*1.0*ACC:' + BANK_IBAN + '*AM:' + amount.toFixed(2) + '*CC:CZK*X-VS:' + variableSymbol + '*MSG:Lufactory';
   const qr = window.qrcode(0, 'M');
-  qr.addData(spd);
+  qr.addData(paymentSpd(amount, variableSymbol));
   qr.make();
   return qr.createSvgTag({ cellSize: 4, margin: 2, alt: 'QR platba' });
 }
@@ -377,7 +376,7 @@ function wireSubmit() {
       })
       .then(() => {
         submitOrderBtn.disabled = false;
-        submitOrderBtn.textContent = 'Odeslat objednávku';
+        submitOrderBtn.textContent = 'Objednávka zavazující k platbě';
       });
   });
 }

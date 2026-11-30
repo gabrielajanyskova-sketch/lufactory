@@ -1,11 +1,11 @@
 // Kontrola sestaveného webu v dist/ (spouští se po `npm run build`).
 // Hlídá meta údaje, nadpisy, JSON-LD, odkazy a soubory, duplicitní id,
-// inline JS/styly, sitemapu, hlavičky a shodu údajů mezi webem a workerem.
+// inline JS/styly, sitemapu, hlavičky a shodu dat produktů s konfigurací.
 // Při chybě skončí s kódem 1. Spuštění: npm run check
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SHIPPING, BANK_IBAN, STATIC_PRODUCT_IDS, API_BASE } from '../src/js/config.js';
+import { STATIC_PRODUCT_IDS, API_BASE } from '../src/js/config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -158,7 +158,7 @@ for (const [file, html] of Object.entries(pages)) {
 for (const [title, files] of Object.entries(titles)) {
   if (files.length > 1) errors.push(`stejný <title> "${title}": ${files.join(', ')}`);
 }
-for (const [description, files] of Object.entries(descriptions)) {
+for (const files of Object.values(descriptions)) {
   if (files.length > 1) errors.push(`stejná meta description: ${files.join(', ')}`);
 }
 
@@ -194,22 +194,12 @@ headers.split('\n').forEach((line, i) => {
 });
 if (!headers.includes(new URL(API_BASE).origin)) errors.push('_headers: CSP connect-src neobsahuje adresu workeru (API_BASE)');
 
-// ---------- shoda web ↔ worker ↔ data ----------
-const worker = fs.readFileSync(path.join(ROOT, 'worker/src/index.js'), 'utf8');
-const workerConst = (name) => {
-  const m = worker.match(new RegExp(`const ${name} = ([\\s\\S]*?);\\n`));
-  if (!m) throw new Error(`worker: konstanta ${name} nenalezena`);
-  return new Function(`return (${m[1]});`)();
-};
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-if (!same(workerConst('SHIPPING'), SHIPPING)) errors.push('worker: SHIPPING se liší od src/js/config.js');
-if (workerConst('BANK_IBAN') !== BANK_IBAN) errors.push('worker: BANK_IBAN se liší od src/js/config.js');
-if (!same(workerConst('STATIC_PRODUCT_IDS'), STATIC_PRODUCT_IDS)) errors.push('worker: STATIC_PRODUCT_IDS se liší od src/js/config.js');
-if (!same(products.map((p) => p.id), STATIC_PRODUCT_IDS)) errors.push('src/data/products.json: ID produktů se liší od STATIC_PRODUCT_IDS');
-if (workerConst('WORKER_BASE') !== API_BASE) errors.push('worker: WORKER_BASE se liší od API_BASE');
-if (workerConst('SITE_URL') !== site.url) errors.push('worker: SITE_URL se liší od src/data/site.json');
-const seller = workerConst('SELLER');
-if (seller.ico !== site.seller.ico) errors.push('worker: IČO se liší od src/data/site.json');
+// ---------- shoda web ↔ data ----------
+// Worker bere SHIPPING, IBAN, ID produktů a údaje o prodávajícím přímo ze
+// src/js/config.js a src/data/site.json (worker/src/lib/config.js).
+if (JSON.stringify(products.map((p) => p.id)) !== JSON.stringify(STATIC_PRODUCT_IDS)) {
+  errors.push('src/data/products.json: ID produktů se liší od STATIC_PRODUCT_IDS v src/js/config.js');
+}
 
 // IČO na stránkách (patička, obchodní podmínky, zásady) musí sedět s daty.
 for (const [file, html] of Object.entries(pages)) {

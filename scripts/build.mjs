@@ -1,6 +1,7 @@
 // Sestaví web ze src/ do dist/: vloží sdílené bloky (partials), vygeneruje
 // stránky produktů a karty z src/data/products.json, sitemapu a zkopíruje
 // statické soubory. Spuštění: npm run build
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,6 +62,13 @@ function card(id, featured) {
   });
 }
 
+// Údaje o výrobci u každého produktu — nařízení EU o obecné bezpečnosti
+// výrobků (GPSR) je vyžaduje i u nabídky na internetu.
+function manufacturer() {
+  const s = site.seller;
+  return `<p class="product-manufacturer"><strong>Výrobce:</strong> ${s.name}, ${s.streetAddress}, ${s.postalCode} ${s.addressLocality}, <a href="mailto:${site.email}">${site.email}</a>. Přírodní výrobek z lufy; mezi použitími nechte houbičku proschnout.</p>`;
+}
+
 const DIRECTIVE = /^( *)<!-- @(\w[\w-]*) ?(.*?) -->$/gm;
 
 // Direktivy na samostatném řádku; odsazení direktivy se přenese na vložený blok.
@@ -73,6 +81,8 @@ function render(html) {
       out = partial(name, Object.fromEntries(rest.map((f) => [f, true])));
     } else if (directive === 'inline-css') {
       out = `<style>\n${read(`css/${name}`).trim()}\n</style>`;
+    } else if (directive === 'manufacturer') {
+      out = manufacturer();
     } else if (directive === 'card') {
       out = card(name, rest.includes('featured'));
     } else if (directive === 'schema' && name === 'faq') {
@@ -109,12 +119,71 @@ function renderProductPage(p) {
   return render(html);
 }
 
-// Indexovatelné stránky v pořadí, v jakém mají být v sitemapě.
+// Datum posledního commitu, který změnil dané zdrojové soubory (pro
+// <lastmod> v sitemapě). Bez gitu (nebo mimo repozitář) se lastmod vynechá.
+function lastCommitDate(files) {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%cs', '--', ...files], { cwd: ROOT, encoding: 'utf8' }).trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+// Indexovatelné stránky v pořadí, v jakém mají být v sitemapě, se soubory,
+// ze kterých vznikají.
 function sitemap() {
-  const urls = ['/', '/produkty', ...products.map(productUrl), '/obchodni-podminky', '/ochrana-osobnich-udaju'];
+  const pages = [
+    ['/', ['src/pages/index.html', 'src/data/products.json']],
+    ['/produkty', ['src/pages/produkty.html', 'src/data/products.json']],
+    ...products.map((p) => [productUrl(p), ['src/templates/product.html', 'src/data/products.json']]),
+    ['/obchodni-podminky', ['src/pages/obchodni-podminky.html']],
+    ['/ochrana-osobnich-udaju', ['src/pages/ochrana-osobnich-udaju.html']]
+  ];
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + urls.map((u) => `  <url>\n    <loc>${SITE_URL}${u}</loc>\n  </url>\n`).join('')
+    + pages.map(([u, files]) => {
+      const lastmod = lastCommitDate(files);
+      return `  <url>\n    <loc>${SITE_URL}${u}</loc>\n${lastmod ? `    <lastmod>${lastmod}</lastmod>\n` : ''}  </url>\n`;
+    }).join('')
     + '</urlset>\n';
+}
+
+// Samostatná verze obchodních podmínek bez menu, skriptů a formuláře —
+// worker ji přikládá k potvrzení objednávky (§ 1824 OZ: smlouva včetně
+// podmínek v textové podobě). Obsah je mezi značkami <!-- dokument:… -->.
+function termsDocument(pageHtml) {
+  const body = (pageHtml.match(/<!-- dokument:zacatek -->\n([\s\S]*?)\n *<!-- dokument:konec -->/) || [])[1];
+  if (!body) throw new Error('obchodni-podminky.html: chybí značky dokument:zacatek / dokument:konec');
+  const content = body
+    .replace(/ *<!-- dokument:vynechat -->[\s\S]*?<!-- dokument:vynechat-konec -->\n/g, '')
+    .replace(/href="\//g, `href="${SITE_URL}/`);
+  return `<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Obchodní podmínky lufactory.cz</title>
+<style>
+body { max-width: 760px; margin: 32px auto; padding: 0 16px; font: 15px/1.6 Georgia, 'Times New Roman', serif; color: #2e2419; }
+h1 { font-size: 26px; } h2 { font-size: 18px; margin-top: 28px; } a { color: #81665b; }
+</style>
+</head>
+<body>
+<h1>Obchodní podmínky</h1>
+${content}
+<h2>Vzorový formulář pro odstoupení od smlouvy</h2>
+<p><em>(vyplňte tento formulář a pošlete jej zpět pouze v případě, že chcete odstoupit od smlouvy; odstoupit lze i online na <a href="${SITE_URL}/obchodni-podminky#odstoupeni-od-smlouvy">${SITE_URL.replace('https://', '')}/obchodni-podminky</a>)</em></p>
+<p>Adresát: ${site.seller.name}, ${site.seller.streetAddress}, ${site.seller.postalCode} ${site.seller.addressLocality}, ${site.email}</p>
+<p>Oznamuji, že tímto odstupuji od smlouvy o nákupu tohoto zboží: …………………………………</p>
+<p>Datum objednání / datum obdržení: …………………………………</p>
+<p>Číslo objednávky: …………………………………</p>
+<p>Jméno a příjmení spotřebitele: …………………………………</p>
+<p>Adresa spotřebitele: …………………………………</p>
+<p>Podpis spotřebitele (pouze pokud je tento formulář zasílán v listinné podobě): …………………………………</p>
+<p>Datum: …………………………………</p>
+</body>
+</html>
+`;
 }
 
 function write(rel, content) {
@@ -144,13 +213,14 @@ async function bundle(entryPoints, outdir, extra = {}) {
   });
   for (const [file, info] of Object.entries(result.metafile.outputs)) {
     if (!info.entryPoint) continue;
-    const name = path.basename(info.entryPoint).replace('index.js', 'admin.js');
+    const name = path.basename(info.entryPoint).replace('index.js', 'admin.js').replace(/\.cjs$/, '.js');
     assetMap[`/${outdir}/${name}`] = '/' + path.relative(DIST, path.join(ROOT, file));
   }
 }
 await bundle({ site: 'src/js/site.js', admin: 'src/js/admin/index.js' }, 'assets/js', { format: 'iife' });
-// Knihovna třetí strany s globální funkcí qrcode() — jen minifikace.
-await bundle(['src/js/vendor/qrcode.js'], 'assets/js', { bundle: false });
+// Knihovna třetí strany s globální funkcí qrcode() — jen minifikace. Je .cjs,
+// aby ji worker (QR platba v e-mailu) mohl importovat jako CommonJS.
+await bundle(['src/js/vendor/qrcode.cjs'], 'assets/js', { bundle: false });
 await bundle(['src/css/admin.css'], 'assets/css');
 
 function withHashedAssets(html) {
@@ -168,5 +238,6 @@ for (const p of products) {
   write(`produkty/${p.id}.html`, withHashedAssets(renderProductPage(p)));
 }
 write('sitemap.xml', sitemap());
+write('dokumenty/obchodni-podminky.html', termsDocument(read('pages/obchodni-podminky.html')));
 
 console.log(`dist/ sestaveno: ${walk(DIST).length} souborů`);

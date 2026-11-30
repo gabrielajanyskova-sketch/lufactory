@@ -6,13 +6,23 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs && html-validate \"dist/**/*.html\"",
-    "serve": "node scripts/serve.mjs"
+    "serve": "node scripts/serve.mjs",
+    "lint": "eslint .",
+    "test": "vitest run --config worker/vitest.config.js",
+    "worker:dev": "wrangler dev --config worker/wrangler.toml",
+    "worker:deploy": "wrangler d1 migrations apply lufactory-orders --remote --config worker/wrangler.toml && wrangler deploy --config worker/wrangler.toml"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.0",
+    "@eslint/js": "^9.39.5",
     "esbuild": "0.28.2",
-    "html-validate": "11.16.1"
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0",
+    "html-validate": "11.16.1",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.169.0"
   }
 }
