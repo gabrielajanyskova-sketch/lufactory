@@ -428,11 +428,16 @@ body.cart-open { overflow: hidden; }
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* Fotka je čtvercová a v širokém pruhu se ořízne — výřez posunutý výš,
+     aby byla vidět celá lufa, ne jen dlaně. */
+  object-position: center 38%;
 }
 .hero::after {
   content: '';
   position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(46,36,25,0.15), rgba(46,36,25,0.45));
+  background:
+    radial-gradient(ellipse at center, rgba(46,36,25,0.45) 0%, rgba(46,36,25,0.15) 70%),
+    linear-gradient(180deg, rgba(46,36,25,0.1), rgba(46,36,25,0.4));
 }
 .hero--small { min-height: 220px; }
 .hero .container { position: relative; z-index: 1; }
@@ -440,28 +445,8 @@ body.cart-open { overflow: hidden; }
   max-width: 620px;
   text-align: center;
 }
-.hero-badge {
-  display: block;
-  width: fit-content;
-  margin-left: auto;
-  margin-right: auto;
-  background: rgba(250, 246, 239, 0.9);
-  color: var(--brown-dark);
-  padding: 10px 22px;
-  border-radius: 8px;
-  font-size: 1.6rem;
-  font-family: var(--font-heading);
-  font-weight: 600;
-  line-height: 1.65;
-  margin-bottom: 14px;
-}
 .hero-btn { display: inline-block; }
-/* Hlavní stránka: velký bílý nadpis přímo na fotce, pod ním jemné ztmavení. */
-.hero--home::after {
-  background:
-    radial-gradient(ellipse at center, rgba(46,36,25,0.45) 0%, rgba(46,36,25,0.15) 70%),
-    linear-gradient(180deg, rgba(46,36,25,0.1), rgba(46,36,25,0.4));
-}
+/* Nadpis stránky: bílý text přímo na fotce (ztmavení je v .hero::after). */
 .hero-title {
   color: var(--white);
   font-family: var(--font-heading);
@@ -472,6 +457,7 @@ body.cart-open { overflow: hidden; }
   text-shadow: 0 2px 18px rgba(30, 22, 15, 0.45);
   text-wrap: balance;
 }
+.hero--small .hero-title { font-size: 2.6rem; margin: 0; }
 
 /* ---------- sections ---------- */
 .section { padding: 72px 0; }
@@ -1214,8 +1200,8 @@ body.lightbox-open { overflow: hidden; }
   .product-grid { grid-template-columns: 1fr; }
   .hero { min-height: 440px; }
   .hero--small { min-height: 200px; }
-  .hero-badge { font-size: 1.2rem; }
   .hero-title { font-size: 2.1rem; }
+  .hero--small .hero-title { font-size: 1.8rem; }
   .contact-form,
   .contact-info { padding: 24px; }
   .form-row { grid-template-columns: 1fr; }
