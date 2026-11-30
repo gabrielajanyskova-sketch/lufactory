@@ -17,7 +17,7 @@ export function corsHeaders(request) {
 export function json(data, status, cors) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: Object.assign({ 'Content-Type': 'application/json' }, cors)
+    headers: Object.assign({ 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff' }, cors)
   });
 }
 
