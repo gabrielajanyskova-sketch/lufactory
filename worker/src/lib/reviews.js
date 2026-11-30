@@ -57,13 +57,23 @@ export async function submitReviews(request, env, cors) {
   return json({ ok: true }, 200, cors);
 }
 
+// Na webu se zveřejňuje jen křestní jméno a iniciála příjmení („Jana N.“) —
+// celé jméno z objednávky zůstává jen v administraci.
+export function publicName(fullName) {
+  const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'Zákazník';
+  return parts.length === 1 ? parts[0] : `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
+}
+
+const withPublicName = (r) => Object.assign({}, r, { customer_name: publicName(r.customer_name) });
+
 export async function getProductReviews(env, cors, productId) {
   const { results } = await env.DB.prepare(
     'SELECT customer_name, rating, comment, created_at FROM reviews WHERE product_id = ? AND status = ? ORDER BY created_at DESC'
   ).bind(productId, 'approved').all();
   const count = results.length;
   const average = count ? Math.round((results.reduce((sum, r) => sum + r.rating, 0) / count) * 10) / 10 : 0;
-  return json({ reviews: results, average, count }, 200, cors);
+  return json({ reviews: results.map(withPublicName), average, count }, 200, cors);
 }
 
 export async function getLatestReviews(env, cors) {
@@ -73,7 +83,7 @@ export async function getLatestReviews(env, cors) {
      WHERE r.status = 'approved'
      ORDER BY r.created_at DESC LIMIT 3`
   ).all();
-  return json({ reviews: results }, 200, cors);
+  return json({ reviews: results.map(withPublicName) }, 200, cors);
 }
 
 export async function listAdminReviews(env, cors) {

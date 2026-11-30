@@ -62,6 +62,13 @@ function card(id, featured) {
   });
 }
 
+// Údaje o výrobci u každého produktu — nařízení EU o obecné bezpečnosti
+// výrobků (GPSR) je vyžaduje i u nabídky na internetu.
+function manufacturer() {
+  const s = site.seller;
+  return `<p class="product-manufacturer"><strong>Výrobce:</strong> ${s.name}, ${s.streetAddress}, ${s.postalCode} ${s.addressLocality}, <a href="mailto:${site.email}">${site.email}</a>. Přírodní výrobek z lufy; mezi použitími nechte houbičku proschnout.</p>`;
+}
+
 const DIRECTIVE = /^( *)<!-- @(\w[\w-]*) ?(.*?) -->$/gm;
 
 // Direktivy na samostatném řádku; odsazení direktivy se přenese na vložený blok.
@@ -74,6 +81,8 @@ function render(html) {
       out = partial(name, Object.fromEntries(rest.map((f) => [f, true])));
     } else if (directive === 'inline-css') {
       out = `<style>\n${read(`css/${name}`).trim()}\n</style>`;
+    } else if (directive === 'manufacturer') {
+      out = manufacturer();
     } else if (directive === 'card') {
       out = card(name, rest.includes('featured'));
     } else if (directive === 'schema' && name === 'faq') {
@@ -162,7 +171,16 @@ h1 { font-size: 26px; } h2 { font-size: 18px; margin-top: 28px; } a { color: #81
 <body>
 <h1>Obchodní podmínky</h1>
 ${content}
-<p>Formulář pro odstoupení od smlouvy najdete na <a href="${SITE_URL}/obchodni-podminky#odstoupeni-od-smlouvy">${SITE_URL.replace('https://', '')}/obchodni-podminky</a>.</p>
+<h2>Vzorový formulář pro odstoupení od smlouvy</h2>
+<p><em>(vyplňte tento formulář a pošlete jej zpět pouze v případě, že chcete odstoupit od smlouvy; odstoupit lze i online na <a href="${SITE_URL}/obchodni-podminky#odstoupeni-od-smlouvy">${SITE_URL.replace('https://', '')}/obchodni-podminky</a>)</em></p>
+<p>Adresát: ${site.seller.name}, ${site.seller.streetAddress}, ${site.seller.postalCode} ${site.seller.addressLocality}, ${site.email}</p>
+<p>Oznamuji, že tímto odstupuji od smlouvy o nákupu tohoto zboží: …………………………………</p>
+<p>Datum objednání / datum obdržení: …………………………………</p>
+<p>Číslo objednávky: …………………………………</p>
+<p>Jméno a příjmení spotřebitele: …………………………………</p>
+<p>Adresa spotřebitele: …………………………………</p>
+<p>Podpis spotřebitele (pouze pokud je tento formulář zasílán v listinné podobě): …………………………………</p>
+<p>Datum: …………………………………</p>
 </body>
 </html>
 `;

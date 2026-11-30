@@ -54,6 +54,7 @@ Ve stránkách jsou direktivy na samostatném řádku:
 | `<!-- @include header -->` | vloží `src/partials/header.html` (`header home` = varianta pro hlavní stránku) |
 | `<!-- @inline-css style.css -->` | vloží `src/css/style.css` jako `<style>` |
 | `<!-- @card peeling featured -->` | karta produktu z `products.json` (`featured` = zvýrazněná) |
+| `<!-- @manufacturer -->` | údaje o výrobci ze `site.json` (stránka produktu, povinné podle GPSR) |
 | `<!-- @schema organization -->` | JSON-LD (`organization`, `faq`, `product-list`, `product ID`, `breadcrumbs ID`) |
 
 FAQ schema se skládá z viditelných otázek (`.faq-item`) na stránce, takže se

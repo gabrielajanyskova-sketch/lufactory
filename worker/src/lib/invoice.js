@@ -23,7 +23,7 @@ function buildInvoiceHtml(order, items) {
 <html lang="cs"><head><meta charset="utf-8"><title>Faktura ${escapeHtml(order.order_number)}</title></head>
 <body style="font-family:Georgia,'Times New Roman',serif;color:#2e2419;max-width:640px;margin:0 auto;padding:32px;">
   <h1 style="font-size:22px;margin:0 0 4px;">Faktura č. ${escapeHtml(order.order_number)}</h1>
-  <p style="color:#786b58;margin:0 0 24px;">Datum vystavení: ${orderDate}</p>
+  <p style="color:#786b58;margin:0 0 24px;">Datum vystavení: ${orderDate}${order.variable_symbol ? ` · Variabilní symbol: ${escapeHtml(order.variable_symbol)}` : ''}</p>
 
   <table role="presentation" width="100%" style="margin-bottom:24px;">
     <tr>
@@ -32,6 +32,7 @@ function buildInvoiceHtml(order, items) {
         ${escapeHtml(SELLER.name)}<br>
         IČO: ${escapeHtml(SELLER.ico)}<br>
         ${escapeHtml(SELLER.address)}<br>
+        Fyzická osoba zapsaná v živnostenském rejstříku<br>
         Neplátce DPH<br>
         Číslo účtu: ${escapeHtml(BANK_ACCOUNT)}
       </td>
