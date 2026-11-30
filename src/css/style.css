@@ -456,12 +456,28 @@ body.cart-open { overflow: hidden; }
   margin-bottom: 14px;
 }
 .hero-btn { display: inline-block; }
+/* Hlavní stránka: velký bílý nadpis přímo na fotce, pod ním jemné ztmavení. */
+.hero--home::after {
+  background:
+    radial-gradient(ellipse at center, rgba(46,36,25,0.45) 0%, rgba(46,36,25,0.15) 70%),
+    linear-gradient(180deg, rgba(46,36,25,0.1), rgba(46,36,25,0.4));
+}
+.hero-title {
+  color: var(--white);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 3.2rem;
+  line-height: 1.15;
+  margin: 0 0 26px;
+  text-shadow: 0 2px 18px rgba(30, 22, 15, 0.45);
+  text-wrap: balance;
+}
 
 /* ---------- sections ---------- */
 .section { padding: 72px 0; }
 .section--cream { background: var(--cream); }
 .section-head { text-align: center; max-width: 680px; margin: 0 auto 44px; }
-.section-head h2 { font-size: 2.3rem; }
+.section-head h2 { font-size: 2.3rem; text-wrap: balance; }
 .section-head .btn { margin-top: 8px; }
 
 .intro-block {
@@ -568,11 +584,8 @@ body.cart-open { overflow: hidden; }
   flex-direction: column;
   box-shadow: var(--shadow);
 }
-.product-card--featured { border: 2px solid var(--sage); }
+/* Zvýrazněný produkt se liší jen štítkem na fotce, karta je stejná jako ostatní. */
 .product-card--featured .product-img span { background: var(--sage-dark); color: var(--white); }
-.product-card--featured .product-price { color: var(--sage-dark); }
-.product-card--featured .btn--outline { border-color: var(--sage); color: var(--sage-dark); }
-.product-card--featured .btn--outline:hover { background: var(--sage-dark); color: var(--white); }
 .product-img {
   display: block;
   position: relative;
@@ -725,7 +738,7 @@ body.cart-open { overflow: hidden; }
   gap: 24px;
 }
 .faq-item h3 { font-size: 1.08rem; margin-bottom: 6px; }
-.faq-item p { color: var(--text-muted); font-size: 0.95rem; margin: 0; }
+.faq-item p { color: var(--text); font-size: 0.95rem; margin: 0; }
 
 /* ---------- lightbox ---------- */
 .lightbox {
@@ -1202,6 +1215,7 @@ body.lightbox-open { overflow: hidden; }
   .hero { min-height: 440px; }
   .hero--small { min-height: 200px; }
   .hero-badge { font-size: 1.2rem; }
+  .hero-title { font-size: 2.1rem; }
   .contact-form,
   .contact-info { padding: 24px; }
   .form-row { grid-template-columns: 1fr; }
