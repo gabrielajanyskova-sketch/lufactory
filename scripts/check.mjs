@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STATIC_PRODUCT_IDS, API_BASE } from '../src/js/config.js';
+import { STATIC_PRODUCT_IDS, API_BASE, SHIPPING } from '../src/js/config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -199,6 +199,15 @@ if (!headers.includes(new URL(API_BASE).origin)) errors.push('_headers: CSP conn
 // src/js/config.js a src/data/site.json (worker/src/lib/config.js).
 if (JSON.stringify(products.map((p) => p.id)) !== JSON.stringify(STATIC_PRODUCT_IDS)) {
   errors.push('src/data/products.json: ID produktů se liší od STATIC_PRODUCT_IDS v src/js/config.js');
+}
+
+// Ceny dopravy v košíku musí sedět se SHIPPING (podle nich účtuje worker).
+const kosik = pages['kosik.html'] || '';
+for (const [key, { price }] of Object.entries(SHIPPING)) {
+  const m = kosik.match(new RegExp(`value="${key}"[\\s\\S]*?<span class="option-price">([^<]+)</span>`));
+  const expected = price === 0 ? 'Zdarma' : `${price} Kč`;
+  if (!m) errors.push(`kosik.html: chybí cena dopravy ${key}`);
+  else if (m[1].trim() !== expected) errors.push(`kosik.html: cena dopravy ${key} je „${m[1].trim()}“, v src/js/config.js ${expected}`);
 }
 
 // IČO na stránkách (patička, obchodní podmínky, zásady) musí sedět s daty.

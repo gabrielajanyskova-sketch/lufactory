@@ -8,8 +8,8 @@ export const API_BASE = 'https://lufactory-api.gabriela-janyskova.workers.dev';
 // Zobrazovací kopie cen dopravy — worker cenu znovu ověřuje server-side.
 export const SHIPPING = {
   pickup: { label: 'Osobní odběr (Nová Ves u Prahy / Praha 8, Čimice)', price: 0 },
-  'zasilkovna-pickup': { label: 'Zásilkovna – výdejní místo', price: 89 },
-  'zasilkovna-address': { label: 'Zásilkovna – doručení na adresu', price: 129 },
+  'zasilkovna-pickup': { label: 'Zásilkovna – výdejní místo', price: 99 },
+  'zasilkovna-address': { label: 'Zásilkovna – doručení na adresu', price: 169 },
   'ppl-pickup': { label: 'PPL – výdejní místo', price: 76 },
   'ppl-address': { label: 'PPL – doručení na adresu', price: 106 }
 };

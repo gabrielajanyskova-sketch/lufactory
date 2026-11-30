@@ -12,7 +12,7 @@ describe('POST /api/orders', () => {
     const res = await call('/api/orders', { method: 'POST', body: orderBody({ items: [{ productId: 'houbicka-mala', qty: 2, price: 1 }] }) });
     expect(res.status).toBe(200);
     const data = await res.json();
-    expect(data).toMatchObject({ subtotal: 240, discountAmount: 0, shippingPrice: 89, total: 329, status: 'nova' });
+    expect(data).toMatchObject({ subtotal: 240, discountAmount: 0, shippingPrice: 99, total: 339, status: 'nova' });
     expect(data.orderNumber).toMatch(/^LF-\d{8}-\d{4}$/);
     expect(data.variableSymbol).toMatch(/^\d{10}$/);
     expect(await stockOf('houbicka-mala')).toBe(8);

@@ -55,9 +55,9 @@ describe('bezpečnost', () => {
     await seedProducts();
     await env.DB.prepare("INSERT INTO discount_codes (code, type, value, active) VALUES ('ZLE', 'percent', 300, 1), ('MINUS', 'fixed', -500, 1)").run();
     const big = await (await call('/api/orders', { method: 'POST', body: orderBody({ discountCode: 'ZLE' }) })).json();
-    expect(big).toMatchObject({ subtotal: 240, discountAmount: 240, total: 89 });
+    expect(big).toMatchObject({ subtotal: 240, discountAmount: 240, total: 99 });
     const minus = await (await call('/api/orders', { method: 'POST', body: orderBody({ discountCode: 'MINUS' }) })).json();
-    expect(minus).toMatchObject({ discountAmount: 0, total: 329 });
+    expect(minus).toMatchObject({ discountAmount: 0, total: 339 });
   });
 
   it('slevové kódy nejde hádat bez omezení', async () => {
