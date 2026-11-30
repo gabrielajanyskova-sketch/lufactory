@@ -10,9 +10,10 @@ export async function isAdmin(request, env) {
   const auth = request.headers.get('Authorization') || '';
   const token = auth.replace(/^Bearer\s+/i, '');
   if (!token) return false;
-  const row = await env.DB.prepare('SELECT expires_at FROM admin_sessions WHERE token = ?').bind(token).first();
+  const row = await env.DB.prepare('SELECT expires_at, password_fp FROM admin_sessions WHERE token = ?').bind(token).first();
   if (!row) return false;
-  if (new Date(row.expires_at).getTime() < Date.now()) {
+  const expired = new Date(row.expires_at).getTime() < Date.now();
+  if (expired || !env.ADMIN_PASSWORD || row.password_fp !== await passwordFingerprint(env.ADMIN_PASSWORD)) {
     await env.DB.prepare('DELETE FROM admin_sessions WHERE token = ?').bind(token).run();
     return false;
   }
@@ -41,6 +42,13 @@ function randomToken() {
 function randomLoginCode() {
   const n = crypto.getRandomValues(new Uint32Array(1))[0];
   return String(100000 + (n % 900000));
+}
+
+// Otisk aktuálního hesla uložený u přihlášení — po změně ADMIN_PASSWORD
+// přestanou všechna dřívější přihlášení platit.
+async function passwordFingerprint(password) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('lufactory-admin:' + password));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 // Porovnání hesla v konstantním čase (přes SHA-256, ať mají obě strany
@@ -135,7 +143,8 @@ export async function handleAdminVerifyCode(request, env, cors) {
 
   const token = randomToken();
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
-  await env.DB.prepare('INSERT INTO admin_sessions (token, expires_at) VALUES (?, ?)').bind(token, expiresAt).run();
+  await env.DB.prepare('INSERT INTO admin_sessions (token, expires_at, password_fp) VALUES (?, ?, ?)')
+    .bind(token, expiresAt, await passwordFingerprint(env.ADMIN_PASSWORD)).run();
 
   return json({ ok: true, token }, 200, cors);
 }

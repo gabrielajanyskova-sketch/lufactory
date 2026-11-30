@@ -107,6 +107,16 @@ na `SHOP_NOTIFICATION_EMAIL`, stejná chyba nejvýš jednou za hodinu.
 odpovídá jen vlastnímu webu (CORS): `www.lufactory.cz`, náhledy
 `*.lufactory.pages.dev` a `localhost`.
 
+## Bezpečnost administrace
+
+- Přihlášení: heslo (`ADMIN_PASSWORD`) + jednorázový kód e-mailem, token
+  platí 30 dní. **Po změně `ADMIN_PASSWORD` přestanou všechna dřívější
+  přihlášení platit** (u přihlášení je uložený otisk hesla, migrace 0003).
+- Fotky produktů: jen JPEG, PNG, WebP, GIF a AVIF do 8 MB; servírují se
+  s `nosniff` a `sandbox`, takže ani podvržený soubor nemůže spustit skript.
+- Slevové kódy: procenta 1–100, pevná sleva kladná; ověřování kódu v košíku
+  má limit 30 pokusů za hodinu na IP adresu.
+
 ## Ochrana veřejných formulářů
 
 Objednávky, kontakt, odstoupení od smlouvy, upozornění na naskladnění a

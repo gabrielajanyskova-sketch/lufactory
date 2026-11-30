@@ -134,7 +134,7 @@ for (const [file, html] of Object.entries(pages)) {
 
   // ---------- odkazy a soubory ----------
   const urls = [];
-  for (const m of html.matchAll(/\s(?:href|src|data-full|data-map-src)="([^"]+)"/g)) urls.push(m[1]);
+  for (const m of html.matchAll(/\s(?:href|src|data-full)="([^"]+)"/g)) urls.push(m[1]);
   for (const m of html.matchAll(/\ssrcset="([^"]+)"/g)) {
     for (const part of m[1].split(',')) urls.push(part.trim().split(/\s+/)[0]);
   }

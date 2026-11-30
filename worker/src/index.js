@@ -45,6 +45,7 @@ export default {
       }
       const discountMatch = url.pathname.match(/^\/api\/discount\/([^/]+)$/);
       if (discountMatch && request.method === 'GET') {
+        if (await isRateLimited(request, env, 'discount')) return tooManyRequests(cors);
         return await getDiscount(env, cors, decodeURIComponent(discountMatch[1]));
       }
       if (url.pathname === '/api/shipping-settings' && request.method === 'GET') {

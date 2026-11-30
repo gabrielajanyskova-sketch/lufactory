@@ -88,7 +88,7 @@ export async function paymentQrRoute(url, cors) {
   }
   const png = await qrPng(paymentSpd(amount, vs));
   return new Response(png, {
-    headers: Object.assign({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' }, cors)
+    headers: Object.assign({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' }, cors)
   });
 }
 

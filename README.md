@@ -136,7 +136,7 @@ nabídne odeslání e-mailem (mailto).
 
 ## Soukromí
 
-Písma jsou hostovaná na vlastní doméně, mapa Google se načte až po kliknutí,
+Písma jsou hostovaná na vlastní doméně, web nevkládá obsah třetích stran (mapy, videa),
 web nepoužívá cookies ani analytiku — cookie lišta proto není potřeba.
 
 ## Další kroky / nápady

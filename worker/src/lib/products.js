@@ -99,13 +99,25 @@ export async function updateProduct(request, env, cors, productId) {
 
 // ---------- fotky produktů (Workers KV) ----------
 
+// Fotky se servírují z domény workeru — povolené jsou jen skutečné
+// obrázkové formáty (ne SVG ani HTML, které by mohly obsahovat skript).
+const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' };
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
 export async function uploadProductImage(request, env, cors, productId) {
   const body = await readJson(request);
   if (!body.contentBase64 || !body.contentType) {
     return json({ error: 'missing_fields' }, 400, cors);
   }
-  const bytes = Uint8Array.from(atob(body.contentBase64), (c) => c.charCodeAt(0));
-  const ext = (body.contentType.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+  const ext = IMAGE_TYPES[body.contentType];
+  if (!ext) return json({ error: 'unsupported_image_type' }, 400, cors);
+  let bytes;
+  try {
+    bytes = Uint8Array.from(atob(body.contentBase64), (c) => c.charCodeAt(0));
+  } catch {
+    return json({ error: 'invalid_image' }, 400, cors);
+  }
+  if (bytes.length > MAX_IMAGE_BYTES) return json({ error: 'image_too_large' }, 413, cors);
   const key = productId + '-' + Date.now() + '.' + ext;
   await env.IMAGES.put(key, bytes, { metadata: { contentType: body.contentType } });
 
@@ -124,11 +136,14 @@ export async function uploadProductImage(request, env, cors, productId) {
 export async function serveImage(env, cors, key) {
   const obj = await env.IMAGES.getWithMetadata(key, 'arrayBuffer');
   if (!obj || !obj.value) return json({ error: 'not_found' }, 404, cors);
-  const contentType = (obj.metadata && obj.metadata.contentType) || 'application/octet-stream';
+  const stored = obj.metadata && obj.metadata.contentType;
+  const contentType = IMAGE_TYPES[stored] ? stored : 'application/octet-stream';
   return new Response(obj.value, {
-    headers: Object.assign(
-      { 'Content-Type': contentType, 'Cache-Control': 'public, max-age=31536000' },
-      cors
-    )
+    headers: Object.assign({
+      'Content-Type': contentType,
+      'Cache-Control': 'public, max-age=31536000',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox"
+    }, cors)
   });
 }
