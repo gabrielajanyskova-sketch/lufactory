@@ -16,13 +16,13 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.10.0",
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@eslint/js": "^10.0.1",
     "esbuild": "0.28.2",
-    "eslint": "^10.15.0",
-    "globals": "^17.14.0",
-    "html-validate": "11.23.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "html-validate": "11.30.0",
     "vitest": "^5.1.2",
-    "wrangler": "^4.169.0"
+    "wrangler": "^4.177.0"
   }
 }
